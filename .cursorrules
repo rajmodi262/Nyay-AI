@@ -1,0 +1,19 @@
+# Nyay AI Project Rules
+
+## Architecture & Frameworks
+- **Web Framework:** Python 3.10+ and Flask.
+- **Frontend:** Vanilla HTML/CSS/JS. Do NOT use TailwindCSS, React, or heavy frontend frameworks. Always use the existing cinematic dark theme defined in `nyay_ai_v2/static/style.css`.
+- **Streaming:** The LLM responses are streamed via Server-Sent Events (SSE). Always preserve the generator functions and SSE formatting when modifying the `/ask` or `/courtroom` endpoints.
+
+## Retrieval Engine (RAG)
+- **Hybrid Weights:** The system uses Reciprocal Rank Fusion. Maintain the weights: Dense (55%), BM25 (30%), NER (15%) unless explicitly asked to retune.
+- **Self-Correction:** The system uses Corrective RAG (CRAG). Low confidence (<0.3) triggers DuckDuckGo fallback search.
+
+## Security & Best Practices
+- **API Keys:** NEVER hardcode API keys (like Groq) in the source code. Always use `os.environ.get()`.
+- **Imports:** Keep imports clean. The project uses standard libraries and specific ML libraries (SentenceTransformers, NetworkX). Do not introduce heavy new dependencies without checking.
+- **Formatting:** Code must be formatted using `ruff`.
+
+## Project Structure
+- Code lives in `nyay_ai_v2/`.
+- IEEE papers and screenshots live in `ieee/`.
