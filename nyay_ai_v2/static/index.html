@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nyay AI | Unified Intelligence Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,500,700&f[]=satoshi@400,500,700&f[]=jet-brains-mono@400,700&display=swap" rel="stylesheet">
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <!-- Preloader -->
+  <div class="preloader" id="preloader">
+    <div class="preloader-spinner"></div>
+    <div class="preloader-text">INITIALIZING NYAY AI</div>
+  </div>
+
+  <div class="dashboard-shell">
+    <!-- ═══ LEFT: AVATAR SECTION (40%) ═══ -->
+    <aside class="avatar-section" id="avatarSection">
+      <div id="word-container" class="word-container"></div>
+
+      <!-- Aura glow -->
+      <div class="avatar-aura" id="avatarAura"></div>
+
+      <!-- Breathing avatar wrapper -->
+      <div class="avatar-breathe-wrap" id="avatarWrapper">
+        <svg width="450" height="550" viewBox="0 0 400 500" fill="none" xmlns="http://www.w3.org/2000/svg" class="avatar-svg-main">
+          <defs>
+            <linearGradient id="skin-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fcd3b0"/><stop offset="100%" stop-color="#e2a685"/>
+            </linearGradient>
+            <linearGradient id="hair-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#333"/><stop offset="100%" stop-color="#111"/>
+            </linearGradient>
+            <radialGradient id="iris-grad">
+              <stop offset="0%" stop-color="#4a90e2"/><stop offset="100%" stop-color="#1c3a5e"/>
+            </radialGradient>
+          </defs>
+          <!-- Ears -->
+          <path d="M80 230 Q65 230 65 260 Q65 300 85 300" fill="url(#skin-grad)" stroke="#a67c52" stroke-width="1"/>
+          <path d="M320 230 Q335 230 335 260 Q335 300 315 300" fill="url(#skin-grad)" stroke="#a67c52" stroke-width="1"/>
+          <!-- Body -->
+          <path d="M150 420 Q200 450 250 420 L270 500 L130 500 Z" fill="#1e293b"/>
+          <!-- Head -->
+          <path d="M100 150 Q100 50 200 50 Q300 50 300 150 L300 300 Q300 420 200 420 Q100 420 100 300 Z" fill="url(#skin-grad)"/>
+          <!-- Hair -->
+          <path d="M100 150 Q100 40 200 35 Q300 40 300 150 L300 170 Q250 140 200 140 Q150 140 100 170 Z" fill="url(#hair-grad)"/>
+          <path d="M120 40 Q200 10 280 40 L280 80 Q200 60 120 80 Z" fill="url(#hair-grad)"/>
+          <!-- Eyes -->
+          <g class="avatar-blink">
+            <path d="M130 240 Q155 225 180 240 Q155 255 130 240" fill="white"/>
+            <path d="M220 240 Q245 225 270 240 Q245 255 220 240" fill="white"/>
+            <circle cx="155" cy="240" r="8" fill="url(#iris-grad)"/>
+            <circle cx="245" cy="240" r="8" fill="url(#iris-grad)"/>
+            <circle cx="155" cy="240" r="3" fill="black"/>
+            <circle cx="245" cy="240" r="3" fill="black"/>
+            <circle cx="158" cy="237" r="2" fill="white" fill-opacity="0.6"/>
+            <circle cx="248" cy="237" r="2" fill="white" fill-opacity="0.6"/>
+          </g>
+          <!-- Eyebrows -->
+          <path id="leftBrow" d="M125 220 Q155 210 185 220" stroke="#333" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path id="rightBrow" d="M215 220 Q245 210 275 220" stroke="#333" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <!-- Nose -->
+          <path d="M200 240 L195 320 Q200 335 205 320 Z" fill="#c48c6b" fill-opacity="0.4"/>
+          <!-- Mouth -->
+          <g id="mouthGroup" class="avatar-mouth">
+            <path id="mouthClosed" d="M170 370 Q200 380 230 370" stroke="#a65e5e" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <ellipse id="mouthOpen" cx="200" cy="370" rx="25" ry="10" fill="#8b3a3a" style="display:none"/>
+          </g>
+          <!-- Scales of Justice on chest -->
+          <g id="justiceScales" opacity="0.15" stroke="#20f5dd" stroke-width="1" fill="none">
+            <line x1="200" y1="440" x2="200" y2="480" /><line x1="180" y1="460" x2="220" y2="460"/>
+            <path d="M180 460 L175 475 L185 475 Z"/><path d="M220 460 L215 475 L225 475 Z"/>
+          </g>
+        </svg>
+
+        <!-- Speech bubble -->
+        <div class="speech-bubble" id="speechBubble" style="display:none">
+          <p id="speechText">Processing your document...</p>
+        </div>
+      </div>
+
+      <!-- Status bar -->
+      <div class="avatar-status-bar" id="avatarStatus">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-label" id="statusLabel">AWAITING</span>
+        <button class="avatar-stop-btn" id="avatarStopBtn" onclick="stopAvatarSpeech()" style="display:none" title="Stop speaking">
+          <iconify-icon icon="lucide:volume-x"></iconify-icon>
+          <span>STOP</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ═══ RIGHT: TABBED DASHBOARD (60%) ═══ -->
+    <main class="dashboard-main">
+      <!-- Header Navigation -->
+      <header class="dash-header">
+        <nav class="dash-tabs">
+          <button class="dash-tab active" data-tab="interaction" id="tabInteraction">
+            <iconify-icon icon="lucide:message-square"></iconify-icon> Interaction
+          </button>
+          <button class="dash-tab" data-tab="analysis" id="tabAnalysis">
+            <iconify-icon icon="lucide:bar-chart-3"></iconify-icon> Analysis Lab
+          </button>
+          <button class="dash-tab" data-tab="library" id="tabLibrary">
+            <iconify-icon icon="lucide:library"></iconify-icon> Vault Library
+          </button>
+          <button class="dash-tab" data-tab="observatory" id="tabObservatory">
+            <iconify-icon icon="lucide:cpu"></iconify-icon> AI Observatory
+          </button>
+        </nav>
+        <div class="dash-header-right">
+          <div class="sync-badge">
+            <span class="sync-dot"></span>
+            <span class="sync-text">Sync: <strong>Live</strong></span>
+          </div>
+          <button class="icon-btn" id="themeToggle" onclick="toggleTheme()">
+            <iconify-icon icon="lucide:sun-moon"></iconify-icon>
+          </button>
+          <button class="icon-btn" onclick="window.open('/api/export-pdf','_blank')">
+            <iconify-icon icon="lucide:download"></iconify-icon>
+          </button>
+        </div>
+      </header>
+
+      <!-- ═══ TAB PANELS ═══ -->
+      <div class="tab-panels">
+
+        <!-- TAB 1: INTERACTION -->
+        <div class="tab-panel active" id="panel-interaction">
+          <!-- Upload Zone -->
+          <div class="upload-zone-wrap">
+            <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+              <input type="file" id="fileInput" accept=".pdf,.txt" hidden>
+              <div class="upload-display">
+                <iconify-icon icon="lucide:upload-cloud" class="upload-icon"></iconify-icon>
+                <span class="upload-label">Upload Legal Dossier <strong>(PDF/TXT)</strong></span>
+              </div>
+            </div>
+            <!-- Stats strip -->
+            <div class="stats-strip" id="statsStrip">
+              <div class="stat-chip"><span class="stat-val" id="statChunks">0</span><span class="stat-lbl">Chunks</span></div>
+              <div class="stat-chip"><span class="stat-val" id="statEntities">0</span><span class="stat-lbl">Entities</span></div>
+              <div class="stat-chip"><span class="stat-val" id="statDocs">0</span><span class="stat-lbl">Docs</span></div>
+            </div>
+          </div>
+
+          <!-- Chat Area -->
+          <div class="chat-area custom-scrollbar" id="chatArea">
+            <div class="welcome" id="welcomeScreen">
+              <div class="welcome-badge">
+                <iconify-icon icon="lucide:shield-check"></iconify-icon>
+                GROUNDED INDIAN LEGAL INTELLIGENCE
+              </div>
+              <h1 class="heading">Nyay AI</h1>
+              <p>Ask across statutes, judgments, clauses, and uploaded legal documents with multilingual NLP, retrieval confidence, and source-aware answers.</p>
+              <div class="cap-rail">
+                <span><iconify-icon icon="lucide:sparkles"></iconify-icon> Hybrid retrieval</span>
+                <span><iconify-icon icon="lucide:globe"></iconify-icon> 20+ languages</span>
+                <span><iconify-icon icon="lucide:share-2"></iconify-icon> Entity graph</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick action pills -->
+          <div class="interaction-controls">
+            <div class="quick-pills">
+              <button class="quick-pill" onclick="document.getElementById('queryInput').value='Summarize this document';sendQuery()">Summarize</button>
+              <button class="quick-pill" id="btnCourtroom">Courtroom</button>
+              <button class="quick-pill" id="btnRisk">Risk Audit</button>
+              <button class="quick-pill" id="btnContract">Contract Intel</button>
+              <button class="quick-pill" id="btnCrossExam">Cross-Exam</button>
+              <button class="quick-pill" id="btnCiteCheck">Cite Check</button>
+              <button class="quick-pill" id="btnNegotiator">Adversarial Draft</button>
+              <button class="quick-pill" id="btnTwin">Legal Twin</button>
+              <button class="quick-pill" id="btnMovie">Judgment Movie</button>
+            </div>
+            <div class="input-bar">
+              <button class="mic-btn" id="micBtn" onclick="toggleVoice()">
+                <iconify-icon icon="lucide:mic"></iconify-icon>
+              </button>
+              <input type="text" id="queryInput" placeholder="Enter query or prompt AI..." autocomplete="off">
+              <button class="send-btn" id="sendBtn" onclick="sendQuery()">
+                <iconify-icon icon="lucide:send"></iconify-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: ANALYSIS LAB -->
+        <div class="tab-panel" id="panel-analysis">
+          <div class="analysis-scroll custom-scrollbar">
+            <div class="analysis-grid">
+              <!-- Knowledge Graph Panel -->
+              <div class="glass-panel graph-panel-clickable" onclick="openGraphFullscreen()">
+                <div class="panel-header">
+                  <h3 class="panel-title teal">Entity Intelligence</h3>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="font-size:9px;color:var(--text-dim);font-weight:700;text-transform:uppercase;letter-spacing:0.1em">Click to expand</span>
+                    <iconify-icon icon="lucide:maximize-2" class="panel-icon teal" style="cursor:pointer"></iconify-icon>
+                  </div>
+                </div>
+                <div class="graph-canvas-wrap" id="graphCanvas"></div>
+              </div>
+
+              <!-- Quality Gauges -->
+              <div class="glass-panel">
+                <div class="panel-header">
+                  <h3 class="panel-title gold">Answer Quality</h3>
+                  <iconify-icon icon="lucide:activity" class="panel-icon gold"></iconify-icon>
+                </div>
+                <div class="gauges-row" id="qualityGauges">
+                  <div class="gauge"><div class="gauge-circle"><svg viewBox="0 0 36 36"><circle class="gauge-bg" cx="18" cy="18" r="15.9"/><circle class="gauge-fg teal-stroke" cx="18" cy="18" r="15.9" stroke-dasharray="0 100" id="gaugeFaith"/></svg><span class="gauge-val" id="gaugeFaithVal">—</span></div><span class="gauge-label">Faith</span></div>
+                  <div class="gauge"><div class="gauge-circle"><svg viewBox="0 0 36 36"><circle class="gauge-bg" cx="18" cy="18" r="15.9"/><circle class="gauge-fg gold-stroke" cx="18" cy="18" r="15.9" stroke-dasharray="0 100" id="gaugeRelev"/></svg><span class="gauge-val" id="gaugeRelevVal">—</span></div><span class="gauge-label">Relev</span></div>
+                  <div class="gauge"><div class="gauge-circle"><svg viewBox="0 0 36 36"><circle class="gauge-bg" cx="18" cy="18" r="15.9"/><circle class="gauge-fg cyan-stroke" cx="18" cy="18" r="15.9" stroke-dasharray="0 100" id="gaugePrec"/></svg><span class="gauge-val" id="gaugePrecVal">—</span></div><span class="gauge-label">Prec</span></div>
+                </div>
+              </div>
+
+              <!-- Risk Matrix -->
+              <div class="glass-panel">
+                <div class="panel-header">
+                  <h3 class="panel-title red">Risk Matrix</h3>
+                  <iconify-icon icon="lucide:shield-alert" class="panel-icon red"></iconify-icon>
+                </div>
+                <div class="risk-placeholder" id="riskMatrix">
+                  <p class="placeholder-text">Run a Risk Audit from the Interaction tab to populate this panel.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- NLP Studio Result -->
+            <div class="glass-panel full-width" id="studioPanel" style="display:none">
+              <div class="panel-header">
+                <h3 class="panel-title cyan" id="studioPanelTitle">NLP Studio</h3>
+              </div>
+              <div id="studioResult"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: VAULT LIBRARY -->
+        <div class="tab-panel" id="panel-library">
+          <div class="library-layout">
+            <aside class="library-sidebar custom-scrollbar">
+              <div class="lib-filter-group">
+                <h4 class="lib-filter-title">Document Templates</h4>
+                <div id="templateList" class="template-list"></div>
+              </div>
+              <div class="lib-filter-group">
+                <h4 class="lib-filter-title">Draft a Document</h4>
+                <div id="draftForm" class="draft-form" style="display:none"></div>
+                <button class="draft-gen-btn" id="draftGenBtn" style="display:none" onclick="generateDraft()">
+                  <iconify-icon icon="lucide:file-plus"></iconify-icon> Generate Draft
+                </button>
+              </div>
+            </aside>
+            <section class="library-content custom-scrollbar">
+              <div id="draftResult" class="draft-result" style="display:none"></div>
+              <button class="draft-pdf-btn" id="draftPdfBtn" style="display:none" onclick="downloadDraftPDF()">
+                <iconify-icon icon="lucide:download"></iconify-icon> Download PDF
+              </button>
+              <div class="vault-empty" id="vaultEmpty">
+                <iconify-icon icon="lucide:archive" class="vault-empty-icon"></iconify-icon>
+                <p>Select a template from the sidebar to draft a legal document, or upload a PDF in the Interaction tab.</p>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- TAB 4: AI OBSERVATORY -->
+        <div class="tab-panel" id="panel-observatory">
+          <div class="observatory-wrap custom-scrollbar">
+            <!-- Header -->
+            <div class="obs-header">
+              <div>
+                <h2 class="obs-title"><iconify-icon icon="lucide:cpu"></iconify-icon> AI Observatory</h2>
+                <p class="obs-subtitle">Real-time model analytics, embedding visualizations & pipeline intelligence</p>
+              </div>
+              <button class="obs-refresh-btn" onclick="loadObservatory()">
+                <iconify-icon icon="lucide:refresh-cw"></iconify-icon> Refresh
+              </button>
+            </div>
+
+            <!-- Model Registry -->
+            <div class="obs-section">
+              <h3 class="obs-section-title"><iconify-icon icon="lucide:boxes"></iconify-icon> Model Registry</h3>
+              <div class="obs-model-grid" id="obsModels"></div>
+            </div>
+
+            <!-- Pipeline Flow -->
+            <div class="obs-section">
+              <h3 class="obs-section-title"><iconify-icon icon="lucide:workflow"></iconify-icon> RAG Pipeline Flow</h3>
+              <div class="obs-pipeline" id="obsPipeline"></div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="obs-charts-row">
+              <div class="obs-chart-card">
+                <h4><iconify-icon icon="lucide:scatter-chart"></iconify-icon> Embedding Space (PCA)</h4>
+                <div class="obs-chart" id="obsEmbedding"></div>
+              </div>
+              <div class="obs-chart-card">
+                <h4><iconify-icon icon="lucide:pie-chart"></iconify-icon> Entity Distribution</h4>
+                <div class="obs-chart" id="obsEntities"></div>
+              </div>
+            </div>
+
+            <!-- Charts Row 2 -->
+            <div class="obs-charts-row">
+              <div class="obs-chart-card">
+                <h4><iconify-icon icon="lucide:bar-chart-horizontal"></iconify-icon> BM25 Top Keywords</h4>
+                <div class="obs-chart" id="obsKeywords"></div>
+              </div>
+              <div class="obs-chart-card">
+                <h4><iconify-icon icon="lucide:gauge"></iconify-icon> Retrieval Fusion Weights</h4>
+                <div class="obs-chart" id="obsFusion"></div>
+              </div>
+            </div>
+
+            <!-- Query Log -->
+            <div class="obs-section">
+              <h3 class="obs-section-title"><iconify-icon icon="lucide:history"></iconify-icon> Query Log</h3>
+              <div class="obs-query-log" id="obsQueryLog"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <footer class="dash-footer">
+        <div class="footer-left">
+          <span class="footer-label">Model:</span>
+          <span class="footer-val gold">LLaMA 3.3 70B</span>
+          <span class="footer-label">Embed:</span>
+          <span class="footer-val teal">MiniLM-L6-v2</span>
+        </div>
+        <div class="footer-right">
+          <span class="footer-label">Pipeline:</span>
+          <span class="pip-dot" id="pipHyde"></span><span class="footer-val">HyDE</span>
+          <span class="pip-dot" id="pipCrag"></span><span class="footer-val">CRAG</span>
+          <span class="pip-dot" id="pipStream"></span><span class="footer-val">SSE</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+  <script src="/static/graph.js"></script>
+
+  <!-- Fullscreen Knowledge Graph Overlay -->
+  <div class="graph-fullscreen-overlay" id="graphFullscreen">
+    <div class="graph-fs-header">
+      <div class="graph-fs-title">
+        <iconify-icon icon="lucide:network"></iconify-icon>
+        <span>Entity Intelligence — Knowledge Graph</span>
+      </div>
+      <div class="graph-fs-stats" id="graphFsStats"></div>
+      <button class="graph-fs-close" onclick="closeGraphFullscreen()">
+        <iconify-icon icon="lucide:x"></iconify-icon>
+        <span>ESC</span>
+      </button>
+    </div>
+    <div class="graph-fs-canvas" id="graphFullscreenCanvas"></div>
+    <div class="graph-fs-legend" id="graphFsLegend"></div>
+  </div>
+  <script src="/static/observatory.js"></script>
+  <script>
+    // ── Tab switching ──
+    document.querySelectorAll('.dash-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.dash-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'analysis' && typeof loadGraph === 'function') loadGraph();
+        if (btn.dataset.tab === 'observatory') loadObservatory();
+      });
+    });
+
+    // ── Floating Hindi words ──
+    const words = ['न्याय','कानून','अधिकार','आदेश','विधि','सजा','शपथ','गवाही','साक्ष्य','निर्णय','बचाव','अपील'];
+    const wc = document.getElementById('word-container');
+    setInterval(() => {
+      if (!wc) return;
+      const w = document.createElement('div');
+      w.className = 'floating-word';
+      w.innerText = words[Math.floor(Math.random() * words.length)];
+      w.style.left = Math.random() * 90 + '%';
+      w.style.animationDuration = (8 + Math.random() * 6) + 's';
+      w.style.fontSize = (14 + Math.random() * 14) + 'px';
+      wc.appendChild(w);
+      setTimeout(() => w.remove(), 14000);
+    }, 2500);
+  </script>
+</body>
+</html>

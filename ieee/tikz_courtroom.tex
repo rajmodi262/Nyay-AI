@@ -1,0 +1,30 @@
+\documentclass[border=10pt,tikz]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows, arrows.meta, positioning, fit, backgrounds, calc, shadows}
+
+\tikzstyle{process} = [rectangle, rounded corners=2pt, minimum width=3.5cm, minimum height=1cm, text centered, draw=black!80, thick, fill=gray!10, font=\small\sffamily, drop shadow]
+\tikzstyle{io} = [trapezium, trapezium left angle=75, trapezium right angle=105, minimum width=3.5cm, minimum height=1cm, text centered, draw=black!80, thick, fill=blue!10, font=\small\sffamily, drop shadow]
+\tikzstyle{decision} = [diamond, aspect=2, minimum width=3.5cm, minimum height=1cm, text centered, draw=black!80, thick, fill=red!10, font=\small\sffamily, inner sep=0pt, drop shadow]
+\tikzstyle{arrow} = [thick,->,>=stealth, draw=black!80]
+
+\begin{document}
+\begin{tikzpicture}[node distance=1.5cm and 1cm,
+    agent/.style={rectangle, rounded corners, draw=blue!80, fill=blue!10, thick, minimum width=2.8cm, minimum height=1.2cm, align=center, drop shadow},
+    context/.style={cylinder, shape border rotate=90, draw=black!80, fill=orange!10, thick, aspect=0.25, minimum width=3.5cm, minimum height=1.5cm, align=center, drop shadow},
+    output/.style={rectangle, rounded corners, draw=green!80, fill=green!10, thick, minimum width=3.5cm, minimum height=1.2cm, align=center, drop shadow},
+    arrow2/.style={thick,->,>=stealth, draw=black!80}
+]
+    \node[context] (doc) {Shared Legal\\Context Window};
+    \node[agent, below left=of doc, xshift=-0.5cm, yshift=-0.5cm] (advocate) {Advocate AI\\(Pro-User)};
+    \node[agent, below right=of doc, xshift=0.5cm, yshift=-0.5cm] (opposing) {Opposing AI\\(Challenger)};
+    \node[agent, below=of doc, yshift=-3cm] (judge) {Judge AI\\(Neutral Evaluator)};
+    \node[output, below=of judge] (verdict) {Final Synthesis \&\\Debate Transcript};
+
+    \draw[arrow2, <->] (doc) -| (advocate);
+    \draw[arrow2, <->] (doc) -| (opposing);
+    \draw[arrow2] (advocate) |- node[anchor=south east, font=\small, text width=2.5cm, align=right, xshift=-0.2cm] {Arguments \&\\Precedents} (judge);
+    \draw[arrow2] (opposing) |- node[anchor=south west, font=\small, text width=2.5cm, align=left, xshift=0.2cm] {Exceptions \&\\Liabilities} (judge);
+    \draw[arrow2, dashed] (doc) -- node[anchor=west, font=\small, fill=white, inner sep=2pt, xshift=0.1cm] {Fact Verification} (judge);
+    \draw[arrow2] (judge) -- (verdict);
+\end{tikzpicture}
+\end{document}

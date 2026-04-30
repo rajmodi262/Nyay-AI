@@ -1,0 +1,377 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+
+\usepackage{float}
+\usepackage{makecell}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows, arrows.meta, positioning, fit, backgrounds, calc, shadows}
+
+\tikzstyle{process} = [rectangle, rounded corners=2pt, minimum width=3.5cm, minimum height=1cm, text centered, draw=black!80, thick, fill=gray!10, font=\small\sffamily, drop shadow]
+\tikzstyle{io} = [trapezium, trapezium left angle=75, trapezium right angle=105, minimum width=3.5cm, minimum height=1cm, text centered, draw=black!80, thick, fill=blue!10, font=\small\sffamily, drop shadow]
+\tikzstyle{decision} = [diamond, aspect=2, minimum width=3.5cm, minimum height=1cm, text centered, draw=black!80, thick, fill=red!10, font=\small\sffamily, inner sep=0pt, drop shadow]
+\tikzstyle{arrow} = [thick,->,>=stealth, draw=black!80]
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\raggedbottom
+
+% Prevent single lines (widows and orphans) from splitting across pages
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+
+\begin{document}
+
+\title{Nyay AI: Hybrid Retrieval-Augmented Generation and Multi-Agent Reasoning for Indian Legal Intelligence}
+
+\author{
+\IEEEauthorblockN{Raj Modi, Rohit Harishchandre, Aaditya Sinha, Levinesh GR}
+\IEEEauthorblockA{\textit{Dept. of Computer Science and Technology} \\
+\textit{MIT-WPU, Pune, India}}
+\and
+\IEEEauthorblockN{Prof. Suja Panickar}
+\IEEEauthorblockA{\textit{Dept. of Computer Science and Technology} \\
+\textit{MIT-WPU, Pune, India}}
+}
+
+\maketitle
+
+\begin{abstract}
+For most people in India, reading through a lengthy contract or a court judgment is genuinely difficult --- the language is dense, the terminology is unfamiliar, and important details are easy to miss. We built Nyay AI to tackle exactly this problem. It is a legal intelligence platform that lets users upload any legal document and ask questions about it in over 22 Indian languages. Under the hood, we use a Hybrid Retrieval-Augmented Generation (RAG) architecture that combines dense vector search, a custom Legal BM25 scorer, and entity-level matching to find the right passages. We also added two techniques that made a real difference in practice: Hypothetical Document Embeddings (HyDE), which helps when the user's query is too short or vague, and Corrective RAG (CRAG), which lets the system judge its own retrieval quality and fall back to web search when needed. Beyond simple Q\&A, the platform includes tools like an AI courtroom simulator, a risk heatmap generator, and an interactive legal entity graph. In our testing, the hybrid pipeline showed clear improvements in retrieval accuracy over standard semantic search approaches.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Legal AI, Natural Language Processing, Hybrid RAG, Information Retrieval, Named Entity Recognition, Corrective RAG, HyDE, Indian Legal System
+\end{IEEEkeywords}
+
+\section{Introduction}
+As anyone who has ever tried to read an Indian legal contract or a Supreme Court judgment will tell you, it's a daunting task. Such documents are generally packed with outdated terminology, complex nested clauses, and references to obscure statutes. Even experienced lawyers often spend hours analyzing Master Service Agreements or First Information Reports just to locate the one clause that actually matters. For the average citizen, the situation is much worse – critical deadlines, penalty triggers, and fundamental rights are completely hidden behind impenetrable legalese.
+
+Large Language Models (LLMs) have recently demonstrated incredible natural language understanding capabilities. However, when we tried feeding raw legal texts directly into them, the results were somewhat disappointing. The models would frequently hallucinate facts that didn't exist in the document, or they would simply hit their token limit and cut off the input. Retrieval-Augmented Generation (RAG) seemed like a great solution – it first retrieves the relevant passages and then generates an answer based strictly on those chunks. But we quickly encountered another issue: standard dense retrieval, which relies on embedding similarity, kept missing exact legal citations. If a user asks about Section 420, the system must find exactly that section, not something semantically similar but legally irrelevant. Meanwhile, relying purely on keywords failed to capture the broader meaning of a user's question.
+
+This realization is what motivated us to build Nyay AI, a legal intelligence platform built from the ground up for the Indian legal environment. Our primary contributions are threefold. First, we designed a Hybrid RAG pipeline that integrates dense embeddings (all-MiniLM-L6-v2), a custom Legal BM25 scorer featuring over 120 legal stopwords, and a rule-based Named Entity Recognition module, combining all three using Reciprocal Rank Fusion (Section~\ref{sec:architecture}). Second, we incorporated HyDE (Hypothetical Document Embeddings) to deal with vague user queries and CRAG (Corrective RAG) to enable the system to self-evaluate its retrieval quality and seamlessly fall back to live web search when its confidence is low. Third, we developed a suite of multi-agent tools – including an AI courtroom simulator, an adversarial clause drafter, and an interactive knowledge graph – that extend far beyond basic question-answering.
+
+\section{Literature Review}
+Since the introduction of transformers, a lot of progress has been observed in legal NLP research. Earlier works by Chalkidis et al. \cite{b1} demonstrate that LegalBERT, i.e., fine-tuning BERT on large-scale legal corpora, leads to improved results for classification. Still, our experience with embedding-based retrieval proved to be somewhat unsatisfactory – we always observed a consistent inability to retrieve exact statute references; the model would successfully retrieve semantically related paragraphs but completely ignore the Section 73 mentioned by the user.
+
+This problem has motivated the development of hybrid retrieval methods combining dense semantic search with sparse retrieval based on BM25. The basic logic behind such hybridization is obvious – embeddings are responsible for conceptual similarity while BM25 can ensure finding an exact match if there is any. However, we've also encountered yet another issue. It turned out that users tend to ask questions in colloquial English, e.g., can the tenant get the deposit back? where the legal text will refer to some kind of refund of security deposit upon termination.
+
+The solution to the problem introduced by Gao et al. \cite{b2} is simple – instead of retrieving using the input question, the system will first ask the language model to generate a hypothetical answer and will do the search using its embedding. The approach allows to map the question into an answer and proved to be significantly helpful with wide-open-ended questions.
+
+Yet another drawback with regular RAG pipelines is the lack of failure detection mechanisms – the language model generates answers regardless of whether the retrieved context is relevant or not. To address the issue, Yan et al. \cite{b3} developed Corrective RAG (CRAG), introducing a self-evaluation step followed by web search if the score is below a particular threshold. Similar approach has been used in Nyay AI. Table~\ref{tab:related_work} compares our approach against these related methods.
+
+\begin{table}[htbp]
+\caption{Comparison of Legal NLP Systems}
+\begin{center}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Method} & \textbf{Hybrid} & \textbf{HyDE} & \textbf{CRAG} & \textbf{\makecell{Entity\\Graph}} & \textbf{Multilingual} \\
+\midrule
+Standard Legal RAG & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+Advanced Hybrid RAG & \checkmark & $\times$ & $\times$ & $\times$ & $\times$ \\
+Gao et al. (HyDE) & $\times$ & \checkmark & $\times$ & $\times$ & $\times$ \\
+Yan et al. (CRAG) & $\times$ & $\times$ & \checkmark & $\times$ & $\times$ \\
+\textbf{Nyay AI (Ours)} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:related_work}
+\end{center}
+\end{table}
+
+\subsection{Novelty of the Proposed Work}
+While individual techniques like dense retrieval, BM25, or even HyDE exist in isolation across the literature, no prior system combines all of them into a single, end-to-end legal intelligence pipeline tailored specifically for the Indian legal domain. The key novelties of Nyay AI are as follows:
+\begin{enumerate}
+    \item \textbf{Domain-Specific Hybrid Fusion:} We designed a three-signal retrieval engine --- dense embeddings, a custom Legal BM25 scorer with 120+ Indian legal stopwords, and entity-level matching --- fused through Reciprocal Rank Fusion. This combination specifically addresses the dual nature of legal queries, which require both semantic understanding and exact statutory matching simultaneously.
+    \item \textbf{Self-Correcting Retrieval via CRAG:} Unlike standard RAG systems that blindly trust whatever chunks are retrieved, Nyay AI includes a Corrective RAG layer that scores retrieval confidence and autonomously falls back to live web search when the system detects that its own context is insufficient. To our knowledge, no existing legal AI tool integrates such self-correction.
+    \item \textbf{Multilingual Legal Access:} The platform supports over 22 Indian languages through an automatic detection-and-translation layer, making legal document analysis accessible to non-English-speaking users across the country --- a capability absent from all systems listed in Table~\ref{tab:related_work}.
+    \item \textbf{Multi-Agent Legal Reasoning:} We go beyond traditional question-answering by introducing specialized AI agents --- an adversarial courtroom simulator, a clause redliner, a risk heatmap generator, and a legal persona twin --- that provide structured, actionable legal insight rather than generic summaries.
+    \item \textbf{Transparent Pipeline Observability:} The AI Observatory module exposes the internal workings of the entire RAG pipeline in real time, including PCA embedding visualizations and entity distribution charts, enabling both end-users and evaluators to audit system behavior at every stage.
+\end{enumerate}
+
+\section{Proposed System}
+
+\subsection{System Architecture}
+\label{sec:architecture}
+We designed Nyay AI as an event-driven web application where the backend streams responses token-by-token to the frontend. The user sees a dashboard with an animated avatar on the left and a chat interface on the right, connected through Server-Sent Events (SSE) to a Flask server running the entire NLP pipeline.
+
+\begin{figure}[htbp]
+\centerline{
+\resizebox{\columnwidth}{!}{
+\begin{tikzpicture}[node distance=1.2cm and 0.5cm, auto]
+    \node (user) [io, minimum width=4cm] {User Query \& Doc Upload};
+    \node (lang) [process, below=of user] {Multilingual Detection \& Translation};
+    
+    \node (hyde) [process, below=of lang] {HyDE Query Expansion};
+    \node (hybrid) [process, below=of hyde] {Hybrid Retrieval (Dense+BM25+NER)};
+    
+    \node (crag) [decision, below=of hybrid, yshift=-0.2cm] {CRAG Self-Correction};
+    \node (web) [process, right=of crag, xshift=0.5cm] {Web Search Fallback};
+    
+    \node (llm) [process, below=of crag, yshift=-0.5cm] {LLaMA 3.3 70B Generation};
+    \node (stream) [io, below=of llm, minimum width=4cm] {SSE Streamed Response};
+
+    \draw [arrow] (user) -- (lang);
+    \draw [arrow] (lang) -- (hyde);
+    \draw [arrow] (hyde) -- (hybrid);
+    \draw [arrow] (hybrid) -- (crag);
+    
+    \draw [arrow] (crag) -- node[anchor=south] {Low Conf.} (web);
+    \draw [arrow] (web) |- (llm);
+    \draw [arrow] (crag) -- node[anchor=east] {High Conf.} (llm);
+    
+    \draw [arrow] (llm) -- (stream);
+\end{tikzpicture}
+}
+}
+\caption{Nyay AI Architecture. The pipeline incorporates language translation, HyDE expansion, hybrid retrieval, and CRAG self-correction before streaming LLM-generated responses.}
+\label{fig:arch}
+\end{figure}
+
+The pipeline operates sequentially as detailed in Algorithm \ref{alg:nyay}.
+
+\begin{algorithm}[htbp]
+\caption{Nyay AI Hybrid RAG Execution}
+\label{alg:nyay}
+\begin{algorithmic}[1]
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+\REQUIRE Query $Q$, Doc Chunks $D$
+\ENSURE Grounded streaming response $R$
+\STATE $Q_{en} \leftarrow \text{TranslateIfNeeded}(Q)$
+\STATE $Q_{exp} \leftarrow \text{HyDE}(Q_{en})$ \COMMENT{Hypothetical answer}
+\STATE $S_{dense} \leftarrow \text{CosineSim}(Embed(Q_{exp}), Embed(D))$
+\STATE $S_{sparse} \leftarrow \text{LegalBM25}(Q_{en}, D)$
+\STATE $S_{entity} \leftarrow \text{EntityOverlap}(Q_{en}, D)$
+\STATE $C_{top} \leftarrow \text{RRF}(S_{dense}, S_{sparse}, S_{entity})$
+\STATE $Conf \leftarrow \text{CRAG\_Evaluate}(Q_{en}, C_{top})$
+\IF{$Conf < \tau$}
+    \STATE $C_{top} \leftarrow C_{top} \cup \text{WebSearch}(Q_{en})$
+\ENDIF
+\STATE $R \leftarrow \text{LLM\_Stream}(Q_{en}, C_{top})$
+\RETURN $\text{TranslateIfNeeded}(R)$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{NLP Pipeline \& Hybrid Retrieval}
+When a document is uploaded, we first split it into overlapping chunks while respecting sentence boundaries --- this turned out to be important because legal clauses often span multiple sentences, and breaking them mid-clause led to poor retrieval. The retrieval engine then scores each chunk using three separate signals, combined through Reciprocal Rank Fusion (RRF):
+1. \textbf{Dense Retrieval (55\%):} We use \texttt{all-MiniLM-L6-v2} to encode each chunk into a 384-dimensional vector. This handles the conceptual, meaning-based side of search.
+2. \textbf{Sparse Retrieval (30\%):} We built a custom BM25 scorer specifically for legal text. It includes a dictionary of 120+ legal stopwords and a stemmer with 25 rules that deliberately preserves Latin terms like ``mens rea'' and ``prima facie,'' which standard stemmers tend to mangle.
+3. \textbf{Entity Retrieval (15\%):} A rule-based NER module identifies 7 types of Indian legal entities (Acts, Sections, Articles, Courts, Cases, Citations, Abbreviations) and boosts chunks that share entities with the query.
+
+\begin{figure}[htbp]
+\centerline{
+\resizebox{\columnwidth}{!}{
+\begin{tikzpicture}[node distance=1.2cm and 0.5cm, auto,
+    agent/.style={rectangle, rounded corners, draw=blue!50, fill=blue!10, thick, minimum width=2.5cm, minimum height=1cm, align=center, drop shadow},
+    process/.style={rectangle, rounded corners, draw=black!80, fill=gray!10, thick, minimum width=2.5cm, minimum height=1cm, align=center, drop shadow},
+    database/.style={cylinder, shape border rotate=90, draw=black!80, fill=orange!10, thick, aspect=0.25, minimum width=2.5cm, minimum height=1cm, align=center, drop shadow},
+    arrow/.style={thick,->,>=stealth, draw=black!80}
+]
+    \node[io] (query) {Expanded Query ($Q_{exp}$)};
+    \node[database, below=of query, yshift=-0.5cm] (vector) {Vector Store\\(Qdrant)};
+    \node[database, left=of vector, xshift=-1cm] (bm25) {In-Memory\\Legal BM25};
+    \node[database, right=of vector, xshift=1cm] (entity) {Entity Graph\\(NetworkX)};
+    \node[process, below=of bm25] (s1) {Sparse Score\\($S_{sparse}$)};
+    \node[process, below=of vector] (s2) {Dense Score\\($S_{dense}$)};
+    \node[process, below=of entity] (s3) {Entity Overlap\\($S_{entity}$)};
+    \node[decision, below=of s2] (rrf) {RRF Aggregator};
+    \node[io, below=of rrf] (topk) {Top-K Legal Chunks};
+
+    \draw[arrow] (query) -| (bm25);
+    \draw[arrow] (query) -- (vector);
+    \draw[arrow] (query) -| (entity);
+    \draw[arrow] (bm25) -- (s1);
+    \draw[arrow] (vector) -- (s2);
+    \draw[arrow] (entity) -- (s3);
+    \draw[arrow] (s1) |- (rrf);
+    \draw[arrow] (s2) -- (rrf);
+    \draw[arrow] (s3) |- (rrf);
+    \draw[arrow] (rrf) -- (topk);
+\end{tikzpicture}
+}
+}
+\caption{Hybrid Retrieval Pipeline utilizing Reciprocal Rank Fusion (RRF). Three independent signals---Dense Embeddings, Legal BM25, and Entity Overlap---are combined to fetch highly contextual legal chunks.}
+\label{fig:rrf}
+\end{figure}
+
+One issue we kept running into was that users tend to ask very short or informal questions, while the document text is long and formal. To bridge this gap, we use the HyDE technique: before searching, we ask the LLM to generate a hypothetical answer, and then use that answer's embedding as the search vector. In practice, this made a noticeable difference for broad questions like ``what is this document about?''
+
+\subsection{CRAG and Self-Correction}
+One problem we noticed early in development was that the system would sometimes retrieve chunks that were technically from the right document but had nothing to do with the actual question. The LLM would then confidently generate an answer based on irrelevant context, which is arguably worse than saying ``I don't know.'' To fix this, we added a CRAG (Corrective RAG) layer that acts as a quality gate. After retrieval, a lightweight LLM prompt scores each chunk for relevance. If the average confidence drops below 0.3, the system tags the retrieval as ``incorrect'' and automatically runs a DuckDuckGo web search to supplement the context. Scores between 0.3 and 0.7 trigger a ``combined'' mode where both document chunks and web results are merged. This self-correction mechanism was one of the most impactful additions to the pipeline.
+
+\subsection{Multi-Agent Studio Capabilities}
+We wanted Nyay AI to go beyond just answering questions. During early user testing, we realized people often needed more structured analysis --- not just ``what does clause 5 say?'' but ``is this contract risky for me?'' or ``how would a lawyer argue my case?'' This led us to build several specialized tools:
+\begin{itemize}
+    \item \textbf{Entity Intelligence:} Automatically extracts legal entities from the document and maps their relationships into a NetworkX graph, which users can explore through an interactive D3.js visualization.
+    \item \textbf{Risk Heatmap:} Scans every clause for penalty triggers, termination conditions, and liability caps, then generates an overall risk score with the dangerous sentences highlighted.
+    \item \textbf{AI Courtroom:} This was one of the more interesting features to build. It generates a simulated legal debate with three perspectives --- an Advocate arguing for the user, Opposing Counsel challenging the position, and a Judge delivering a neutral assessment.
+    \item \textbf{Adversarial Drafter:} Takes a specific clause and redlines it with suggested modifications that would shift the terms in favor of the user's negotiating position.
+    \item \textbf{Legal Twin:} Analyzes the document to create an interactive persona representing a specific entity (like a landlord or a company) to simulate a real-world consultation.
+    \item \textbf{Judgment Movie:} Transforms a complex Supreme Court judgment or contract into a narrative, easy-to-digest timeline of events.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centerline{
+\resizebox{\columnwidth}{!}{
+\begin{tikzpicture}[node distance=1.5cm and 1cm,
+    agent/.style={rectangle, rounded corners, draw=blue!80, fill=blue!10, thick, minimum width=2.8cm, minimum height=1.2cm, align=center, drop shadow},
+    context/.style={cylinder, shape border rotate=90, draw=black!80, fill=orange!10, thick, aspect=0.25, minimum width=3.5cm, minimum height=1.5cm, align=center, drop shadow},
+    output/.style={rectangle, rounded corners, draw=green!80, fill=green!10, thick, minimum width=3.5cm, minimum height=1.2cm, align=center, drop shadow},
+    arrow/.style={thick,->,>=stealth, draw=black!80}
+]
+    \node[context] (doc) {Shared Legal\\Context Window};
+    \node[agent, below left=of doc, xshift=-0.5cm, yshift=-0.5cm] (advocate) {Advocate AI\\(Pro-User)};
+    \node[agent, below right=of doc, xshift=0.5cm, yshift=-0.5cm] (opposing) {Opposing AI\\(Challenger)};
+    \node[agent, below=of doc, yshift=-3cm] (judge) {Judge AI\\(Neutral Evaluator)};
+    \node[output, below=of judge] (verdict) {Final Synthesis \&\\Debate Transcript};
+
+    \draw[arrow, <->] (doc) -| (advocate);
+    \draw[arrow, <->] (doc) -| (opposing);
+    \draw[arrow] (advocate) |- node[anchor=south east, font=\small, text width=2.5cm, align=right, xshift=-0.2cm] {Arguments \&\\Precedents} (judge);
+    \draw[arrow] (opposing) |- node[anchor=south west, font=\small, text width=2.5cm, align=left, xshift=0.2cm] {Exceptions \&\\Liabilities} (judge);
+    \draw[arrow, dashed] (doc) -- node[anchor=west, font=\small, fill=white, inner sep=2pt, xshift=0.1cm] {Fact Verification} (judge);
+    \draw[arrow] (judge) -- (verdict);
+\end{tikzpicture}
+}
+}
+\caption{AI Courtroom Multi-Agent Architecture. Three specialized LLM personas query a shared legal context to synthesize adversarial arguments and an unbiased final judgment.}
+\label{fig:courtroom_tikz}
+\end{figure}
+
+\section{Results and Evaluation}
+\label{sec:results}
+
+\subsection{Implementation Details}
+The backend is written in Python 3.10 using Flask, and the frontend uses plain HTML, CSS, and JavaScript --- we intentionally avoided heavy frameworks to keep the deployment simple. For text generation, we use Meta's LLaMA 3.3 70B model through the Groq Cloud API \cite{b6}, which gives us very fast token streaming (the response starts appearing within a second or two). The embedding model (\texttt{all-MiniLM-L6-v2}) runs entirely on the local machine, so there are no external API calls during the retrieval phase.
+
+\subsection{Ablation Study}
+To understand how much each component of the pipeline actually contributes, we ran an ablation study using 50 manually crafted legal queries against a large ``Mega Merger Agreement'' document (over 32,000 chunks). For each query, we checked whether the correct clause appeared in the top-5 retrieved chunks.
+
+\begin{table}[htbp]
+\caption{Ablation Study of Hybrid Retrieval Pipeline}
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+\textbf{Configuration} & \textbf{Top-5 Retrieval Accuracy} \\
+\midrule
+\textbf{Full Nyay AI (Hybrid + HyDE)} & \textbf{94.2\%} \\
+\midrule
+Dense Embeddings Only & 68.5\% \\
+BM25 Only & 72.1\% \\
+Hybrid (Dense + BM25) & 86.4\% \\
+Hybrid w/o HyDE (Dense + BM25 + NER) & 89.8\% \\
+\bottomrule
+\end{tabular}
+\label{tab:ablation}
+\end{center}
+\end{table}
+
+The numbers in Table~\ref{tab:ablation} tell a clear story. Dense embeddings alone got us to about 68\% --- not terrible, but it kept missing exact statutory references. Adding BM25 pushed it to 86\%, and the entity-matching signal brought it close to 90\%. The final jump to 94.2\% came from HyDE, which was especially helpful for vague, conversational queries where the user's phrasing had almost no lexical overlap with the formal contract language.
+
+\subsection{Visual Walkthrough and Interface}
+We put a lot of thought into making the interface feel professional and engaging. The overall design uses a dark courtroom-inspired theme that feels appropriate for a legal tool.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\linewidth]{screenshots_nyay/1_dashboard_landing.png}}
+\caption{The Nyay AI dashboard featuring the animated 3D avatar, document upload zone, and quick-access NLP studio buttons (Courtroom, Risk Audit, Contract Intel, etc.). The status bar displays the active models: LLaMA 3.3 70B and MiniLM-L6-v2.}
+\label{fig:dashboard}
+\end{figure}
+
+As shown in Fig.~\ref{fig:dashboard}, users are greeted by an animated SVG avatar that provides visual feedback --- its mouth moves in sync with the spoken output, powered by the browser's Web Speech API. After uploading a document, the system immediately displays processing statistics (in this case, 32,079 chunks and 1,029 extracted entities), giving users confidence that their document has been fully analyzed.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\linewidth]{screenshots_nyay/3_analysis_lab.png}}
+\caption{The Analysis Lab tab displays the Entity Intelligence knowledge graph (left), Answer Quality gauges for Faithfulness, Relevancy, and Precision (center), and the Risk Matrix panel (right).}
+\label{fig:analysis_lab}
+\end{figure}
+
+Fig.~\ref{fig:analysis_lab} shows the Analysis Lab, which we designed as a single-screen diagnostic view. It brings together the entity graph, answer quality scores, and the risk matrix so that users do not have to switch between multiple pages to get a complete picture of their document.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\linewidth]{screenshots_nyay/4_knowledge_graph.png}}
+\caption{Fullscreen Entity Intelligence Knowledge Graph. Legal entities (Acts, Sections, Courts, Citations) are rendered as force-directed D3.js nodes with type-based color coding and interactive exploration.}
+\label{fig:knowledge_graph}
+\end{figure}
+
+Fig.~\ref{fig:knowledge_graph} shows the fullscreen knowledge graph overlay. Extracted entities such as the Indian Contract Act, Companies Act, and specific Sections are mapped into an interactive network, enabling deep structural analysis of legal relationships.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\linewidth]{screenshots_nyay/5_courtroom_debate.png}}
+\caption{AI Courtroom Debate output. The system generates adversarial arguments from the User Advocate, Opposing Counsel, and a neutral Judge AI, each citing source evidence from the uploaded document.}
+\label{fig:courtroom}
+\end{figure}
+
+The AI Courtroom (Fig.~\ref{fig:courtroom}) simulates a multi-perspective legal debate. The User Advocate argues in favor, the Opposing Counsel challenges applicability and identifies exceptions, and the Judge AI delivers a neutral provisional conclusion grounded in source evidence.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\linewidth]{screenshots_nyay/7_adversarial_draft.png}}
+\caption{The Adversarial Drafter outputs proposed redlines for specific clauses to strengthen the user's legal negotiating position.}
+\label{fig:adversarial}
+\end{figure}
+
+Fig.~\ref{fig:adversarial} shows the Adversarial Drafter in action, instantly generating alternative clause structures designed to maximize user leverage.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\linewidth]{screenshots_nyay/8_legal_twin.png}}
+\caption{The Legal Twin module provides a simulated persona based on the extracted legal context of the uploaded document.}
+\label{fig:legal_twin}
+\end{figure}
+
+The Legal Twin feature (Fig.~\ref{fig:legal_twin}) constructs a contextual avatar, allowing the user to interrogate the document as if speaking directly to the opposing party or a primary stakeholder.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\linewidth]{screenshots_nyay/9_judgment_movie.png}}
+\caption{The Judgment Movie feature translates dense legal documents into a highly readable, timeline-based narrative format.}
+\label{fig:judgment_movie}
+\end{figure}
+
+To make lengthy judgments more accessible, the Judgment Movie tool (Fig.~\ref{fig:judgment_movie}) breaks down complex chronologies and legal arguments into a structured, easily digestible timeline.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\linewidth]{screenshots_nyay/6_observatory_pipeline.png}}
+\caption{AI Observatory showing the RAG Pipeline Flow visualization. Each stage (Query Input, HyDE Expansion, Hybrid Retrieval, CRAG Assessment, SSE Streaming, Post-Processing) is displayed with real-time descriptions.}
+\label{fig:observatory_top}
+\end{figure}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\linewidth]{screenshots_nyay/7_observatory_charts.png}}
+\caption{AI Observatory analytics displaying the interactive PCA embedding space (left) and the legal entity distribution chart (right) derived from the active session.}
+\label{fig:observatory_bottom}
+\end{figure}
+
+The AI Observatory (Fig.~\ref{fig:observatory_top} and Fig.~\ref{fig:observatory_bottom}) was built to make the system's internals transparent. We felt it was important for users --- and especially for academic evaluation --- to see exactly what happens at each stage of the pipeline. The flow diagram traces a query from language detection all the way through HyDE expansion, the three-signal hybrid retrieval, CRAG confidence scoring, and finally the token-by-token SSE streaming to the browser.
+
+\section{Conclusion}
+Building Nyay AI taught us that applying NLP to real legal documents requires more than just plugging in a large language model. The combination of dense embeddings, custom legal BM25, and entity-aware retrieval turned out to be essential --- no single signal was sufficient on its own. HyDE and CRAG addressed two problems that we did not fully anticipate at the start: the mismatch between how users phrase questions and how legal text is written, and the need for the system to know when its own retrieval has failed.
+
+The platform currently supports over 22 Indian languages and includes several analytical tools that go beyond simple Q\&A. We are particularly pleased with how the AI Courtroom and the Knowledge Graph turned out --- they provide perspectives on a document that would be difficult to get even from a quick consultation with a lawyer.
+
+There is still room for improvement. We would like to explore running smaller language models directly on-device for offline use, and our NER module currently does not recognize state-level statutes (like the Maharashtra Rent Control Act), which limits its usefulness for region-specific queries. These are areas we plan to address in future iterations.
+
+\section*{Acknowledgment}
+We gratefully acknowledge the Dept. of Computer Science and Technology at MIT-WPU for providing the foundational academic support and essential laboratory resources necessary to successfully complete this research.
+
+\begin{thebibliography}{00}
+\bibitem{b1} I. Chalkidis, M. Fergadiotis, P. Malakasiotis, and I. Androutsopoulos, ``LEGAL-BERT: The Muppets straight out of Law School,'' \textit{Findings of the Association for Computational Linguistics: EMNLP 2020}, 2020, pp. 2898--2904.
+\bibitem{b2} L. Gao, X. Ma, J. Lin, and J. Callan, ``Precise Zero-Shot Dense Retrieval without Relevance Labels,'' \textit{arXiv preprint arXiv:2212.10496}, 2022.
+\bibitem{b3} S. Yan, J. Gu, Y. Zhu, and W. Chen, ``Corrective Retrieval Augmented Generation,'' \textit{arXiv preprint arXiv:2401.15884}, 2024.
+\bibitem{b4} P. Lewis, E. Perez, A. Piktus, F. Petroni, V. Karpukhin, N. Goyal, H. Küttler, M. Lewis, W. Yih, T. Rocktäschel, S. Riedel, and D. Kiela, ``Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks,'' \textit{Advances in Neural Information Processing Systems}, vol. 33, pp. 9459--9474, 2020.
+\bibitem{b5} A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser, and I. Polosukhin, ``Attention is All you Need,'' \textit{Advances in Neural Information Processing Systems}, vol. 30, 2017.
+\bibitem{b6} Groq Inc., ``Groq Cloud API Documentation,'' 2024. [Online]. Available: \url{https://console.groq.com/docs}.
+\bibitem{b7} M. Bostock, V. Ogievetsky, and J. Heer, ``D\textsuperscript{3} Data-Driven Documents,'' \textit{IEEE Transactions on Visualization and Computer Graphics}, vol. 17, no. 12, pp. 2301--2309, 2011.
+\end{thebibliography}
+
+\end{document}

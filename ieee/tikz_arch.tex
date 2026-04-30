@@ -1,0 +1,35 @@
+\documentclass[border=10pt,tikz]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows, arrows.meta, positioning, fit, backgrounds, calc, shadows}
+
+\tikzstyle{process} = [rectangle, rounded corners=2pt, minimum width=3.5cm, minimum height=1cm, text centered, draw=black!80, thick, fill=gray!10, font=\small\sffamily, drop shadow]
+\tikzstyle{io} = [trapezium, trapezium left angle=75, trapezium right angle=105, minimum width=3.5cm, minimum height=1cm, text centered, draw=black!80, thick, fill=blue!10, font=\small\sffamily, drop shadow]
+\tikzstyle{decision} = [diamond, aspect=2, minimum width=3.5cm, minimum height=1cm, text centered, draw=black!80, thick, fill=red!10, font=\small\sffamily, inner sep=0pt, drop shadow]
+\tikzstyle{arrow} = [thick,->,>=stealth, draw=black!80]
+
+\begin{document}
+\begin{tikzpicture}[node distance=1.2cm and 0.5cm, auto]
+    \node (user) [io, minimum width=4cm] {User Query \& Doc Upload};
+    \node (lang) [process, below=of user] {Multilingual Detection \& Translation};
+    
+    \node (hyde) [process, below=of lang] {HyDE Query Expansion};
+    \node (hybrid) [process, below=of hyde] {Hybrid Retrieval (Dense+BM25+NER)};
+    
+    \node (crag) [decision, below=of hybrid, yshift=-0.2cm] {CRAG Self-Correction};
+    \node (web) [process, right=of crag, xshift=0.5cm] {Web Search Fallback};
+    
+    \node (llm) [process, below=of crag, yshift=-0.5cm] {LLaMA 3.3 70B Generation};
+    \node (stream) [io, below=of llm, minimum width=4cm] {SSE Streamed Response};
+
+    \draw [arrow] (user) -- (lang);
+    \draw [arrow] (lang) -- (hyde);
+    \draw [arrow] (hyde) -- (hybrid);
+    \draw [arrow] (hybrid) -- (crag);
+    
+    \draw [arrow] (crag) -- node[anchor=south] {Low Conf.} (web);
+    \draw [arrow] (web) |- (llm);
+    \draw [arrow] (crag) -- node[anchor=east] {High Conf.} (llm);
+    
+    \draw [arrow] (llm) -- (stream);
+\end{tikzpicture}
+\end{document}

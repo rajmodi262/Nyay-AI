@@ -1,0 +1,60 @@
+SERVICE AGREEMENT
+
+This Service Agreement ("Agreement") is entered into as of January 15, 2025, by and between:
+
+Party A: Reliance Industries Limited, a company incorporated under the Companies Act, 2013, having its registered office at Maker Chambers IV, 222 Nariman Point, Mumbai 400021, Maharashtra, India ("Service Provider")
+
+AND
+
+Party B: Tata Consultancy Services Limited, a company incorporated under the Companies Act, 2013, having its registered office at 9B, Boroughs Place, TCS House, Raveline Street, Fort, Mumbai 400001, Maharashtra, India ("Client")
+
+WHEREAS the Service Provider agrees to provide IT consulting and cloud migration services to the Client as described in Schedule A attached hereto.
+
+1. EFFECTIVE DATE AND TERM
+This Agreement shall become effective on January 15, 2025 ("Effective Date") and shall continue for a period of three (3) years unless terminated earlier in accordance with the provisions of this Agreement.
+
+2. GOVERNING LAW AND JURISDICTION
+This Agreement shall be governed by and construed in accordance with the laws of India. Any disputes arising out of or in connection with this Agreement shall be subject to the exclusive jurisdiction of the courts of Mumbai, Maharashtra.
+
+3. SCOPE OF SERVICES
+The Service Provider shall provide:
+(a) Cloud infrastructure migration services
+(b) Data analytics and AI/ML consulting
+(c) Cybersecurity audit and compliance review
+(d) 24/7 technical support with guaranteed 99.9% uptime SLA
+
+4. COMPENSATION AND PAYMENT TERMS
+The Client shall pay the Service Provider a total fee of INR 50,00,00,000 (Fifty Crores) payable in quarterly installments. Late payments shall attract interest at the rate of 18% per annum.
+
+5. LIABILITY CAP
+The total aggregate liability of the Service Provider under this Agreement shall not exceed INR 25,00,00,000 (Twenty-Five Crores), being 50% of the total contract value.
+
+6. TERMINATION
+Either party may terminate this Agreement by providing ninety (90) days written notice to the other party. In case of termination for convenience by the Client, the Client shall pay a termination fee equal to 25% of the remaining contract value.
+
+7. CONFIDENTIALITY
+Both parties agree to maintain strict confidentiality of all proprietary information exchanged during the term of this Agreement, as per the provisions of the Information Technology Act, 2000 and the Indian Contract Act, 1872.
+
+8. INDEMNIFICATION
+The Service Provider shall indemnify and hold harmless the Client against any claims arising from negligence, willful misconduct, or breach of this Agreement by the Service Provider.
+
+9. FORCE MAJEURE
+Neither party shall be liable for any failure to perform its obligations under this Agreement if such failure results from circumstances beyond the reasonable control of that party, including but not limited to acts of God, war, terrorism, pandemic, or government orders.
+
+10. DISPUTE RESOLUTION
+Any dispute arising out of this Agreement shall first be resolved through mediation. If mediation fails within 30 days, the dispute shall be referred to arbitration under the Arbitration and Conciliation Act, 1996. The arbitral tribunal shall consist of three arbitrators, with the seat of arbitration in Mumbai.
+
+Reference: Kesavananda Bharati v. State of Kerala (1973) 4 SCC 225
+Reference: Vodafone International Holdings BV v. Union of India (2012) 6 SCC 613
+
+IN WITNESS WHEREOF, the parties have executed this Agreement as of the date first written above.
+
+For Reliance Industries Limited:
+Authorized Signatory: _________________________
+Name: Mukesh D. Ambani
+Designation: Chairman and Managing Director
+
+For Tata Consultancy Services Limited:
+Authorized Signatory: _________________________
+Name: K. Krithivasan
+Designation: Chief Executive Officer and Managing Director

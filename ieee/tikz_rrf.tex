@@ -1,0 +1,38 @@
+\documentclass[border=10pt,tikz]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows, arrows.meta, positioning, fit, backgrounds, calc, shadows}
+
+\tikzstyle{process} = [rectangle, rounded corners=2pt, minimum width=3.5cm, minimum height=1cm, text centered, draw=black!80, thick, fill=gray!10, font=\small\sffamily, drop shadow]
+\tikzstyle{io} = [trapezium, trapezium left angle=75, trapezium right angle=105, minimum width=3.5cm, minimum height=1cm, text centered, draw=black!80, thick, fill=blue!10, font=\small\sffamily, drop shadow]
+\tikzstyle{decision} = [diamond, aspect=2, minimum width=3.5cm, minimum height=1cm, text centered, draw=black!80, thick, fill=red!10, font=\small\sffamily, inner sep=0pt, drop shadow]
+\tikzstyle{arrow} = [thick,->,>=stealth, draw=black!80]
+
+\begin{document}
+\begin{tikzpicture}[node distance=1.2cm and 0.5cm, auto,
+    agent/.style={rectangle, rounded corners, draw=blue!50, fill=blue!10, thick, minimum width=2.5cm, minimum height=1cm, align=center, drop shadow},
+    process2/.style={rectangle, rounded corners, draw=black!80, fill=gray!10, thick, minimum width=2.5cm, minimum height=1cm, align=center, drop shadow},
+    database/.style={cylinder, shape border rotate=90, draw=black!80, fill=orange!10, thick, aspect=0.25, minimum width=2.5cm, minimum height=1cm, align=center, drop shadow},
+    arrow2/.style={thick,->,>=stealth, draw=black!80}
+]
+    \node[io] (query) {Expanded Query ($Q_{exp}$)};
+    \node[database, below=of query, yshift=-0.5cm] (vector) {Vector Store\\(Qdrant)};
+    \node[database, left=of vector, xshift=-1cm] (bm25) {In-Memory\\Legal BM25};
+    \node[database, right=of vector, xshift=1cm] (entity) {Entity Graph\\(NetworkX)};
+    \node[process, below=of bm25] (s1) {Sparse Score\\($S_{sparse}$)};
+    \node[process, below=of vector] (s2) {Dense Score\\($S_{dense}$)};
+    \node[process, below=of entity] (s3) {Entity Overlap\\($S_{entity}$)};
+    \node[decision, below=of s2] (rrf) {RRF Aggregator};
+    \node[io, below=of rrf] (topk) {Top-K Legal Chunks};
+
+    \draw[arrow] (query) -| (bm25);
+    \draw[arrow] (query) -- (vector);
+    \draw[arrow] (query) -| (entity);
+    \draw[arrow] (bm25) -- (s1);
+    \draw[arrow] (vector) -- (s2);
+    \draw[arrow] (entity) -- (s3);
+    \draw[arrow] (s1) |- (rrf);
+    \draw[arrow] (s2) -- (rrf);
+    \draw[arrow] (s3) |- (rrf);
+    \draw[arrow] (rrf) -- (topk);
+\end{tikzpicture}
+\end{document}

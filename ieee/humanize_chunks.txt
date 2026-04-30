@@ -1,0 +1,104 @@
+===== CHUNK 1: ABSTRACT =====
+For most people in India, reading through a lengthy contract or a court judgment is genuinely difficult --- the language is dense, the terminology is unfamiliar, and important details are easy to miss. We built Nyay AI to tackle exactly this problem. It is a legal intelligence platform that lets users upload any legal document and ask questions about it in over 22 Indian languages. Under the hood, we use a Hybrid Retrieval-Augmented Generation (RAG) architecture that combines dense vector search, a custom Legal BM25 scorer, and entity-level matching to find the right passages. We also added two techniques that made a real difference in practice: Hypothetical Document Embeddings (HyDE), which helps when the user's query is too short or vague, and Corrective RAG (CRAG), which lets the system judge its own retrieval quality and fall back to web search when needed. Beyond simple Q&A, the platform includes tools like an AI courtroom simulator, a risk heatmap generator, and an interactive legal entity graph. In our testing, the hybrid pipeline showed clear improvements in retrieval accuracy over standard semantic search approaches.
+
+===== CHUNK 2: INTRODUCTION =====
+As anyone who has ever tried to read an Indian legal contract or a Supreme Court judgment will tell you, it's a daunting task. Such documents are generally packed with outdated terminology, complex nested clauses, and references to obscure statutes. Even experienced lawyers often spend hours analyzing Master Service Agreements or First Information Reports just to locate the one clause that actually matters. For the average citizen, the situation is much worse – critical deadlines, penalty triggers, and fundamental rights are completely hidden behind impenetrable legalese.
+
+===== CHUNK 3: INTRODUCTION PARAGRAPH 2 =====
+Large Language Models (LLMs) have recently demonstrated incredible natural language understanding capabilities. However, when we tried feeding raw legal texts directly into them, the results were somewhat disappointing. The models would frequently hallucinate facts that didn't exist in the document, or they would simply hit their token limit and cut off the input. Retrieval-Augmented Generation (RAG) seemed like a great solution – it first retrieves the relevant passages and then generates an answer based strictly on those chunks. But we quickly encountered another issue: standard dense retrieval, which relies on embedding similarity, kept missing exact legal citations. If a user asks about Section 420, the system must find exactly that section, not something semantically similar but legally irrelevant. Meanwhile, relying purely on keywords failed to capture the broader meaning of a user's question.
+
+===== CHUNK 4: INTRODUCTION PARAGRAPH 3 =====
+This realization is what motivated us to build Nyay AI, a legal intelligence platform built from the ground up for the Indian legal environment. Our primary contributions are threefold. First, we designed a Hybrid RAG pipeline that integrates dense embeddings (all-MiniLM-L6-v2), a custom Legal BM25 scorer featuring over 120 legal stopwords, and a rule-based Named Entity Recognition module, combining all three using Reciprocal Rank Fusion. Second, we incorporated HyDE (Hypothetical Document Embeddings) to deal with vague user queries and CRAG (Corrective RAG) to enable the system to self-evaluate its retrieval quality and seamlessly fall back to live web search when its confidence is low. Third, we developed a suite of multi-agent tools – including an AI courtroom simulator, an adversarial clause drafter, and an interactive knowledge graph – that extend far beyond basic question-answering.
+
+===== CHUNK 5: LITERATURE REVIEW PARAGRAPH 1 =====
+Since the introduction of transformers, a lot of progress has been observed in legal NLP research. Earlier works by Chalkidis et al. demonstrate that LegalBERT, i.e., fine-tuning BERT on large-scale legal corpora, leads to improved results for classification. Still, our experience with embedding-based retrieval proved to be somewhat unsatisfactory – we always observed a consistent inability to retrieve exact statute references; the model would successfully retrieve semantically related paragraphs but completely ignore the Section 73 mentioned by the user.
+
+===== CHUNK 6: LITERATURE REVIEW PARAGRAPH 2 =====
+This problem has motivated the development of hybrid retrieval methods combining dense semantic search with sparse retrieval based on BM25. The basic logic behind such hybridization is obvious – embeddings are responsible for conceptual similarity while BM25 can ensure finding an exact match if there is any. However, we've also encountered yet another issue. It turned out that users tend to ask questions in colloquial English, e.g., can the tenant get the deposit back? where the legal text will refer to some kind of refund of security deposit upon termination.
+
+===== CHUNK 7: LITERATURE REVIEW PARAGRAPH 3 =====
+The solution to the problem introduced by Gao et al. is simple – instead of retrieving using the input question, the system will first ask the language model to generate a hypothetical answer and will do the search using its embedding. The approach allows to map the question into an answer and proved to be significantly helpful with wide-open-ended questions.
+
+===== CHUNK 8: LITERATURE REVIEW PARAGRAPH 4 =====
+Yet another drawback with regular RAG pipelines is the lack of failure detection mechanisms – the language model generates answers regardless of whether the retrieved context is relevant or not. To address the issue, Yan et al. developed Corrective RAG (CRAG), introducing a self-evaluation step followed by web search if the score is below a particular threshold. Similar approach has been used in Nyay AI.
+
+===== CHUNK 9: SYSTEM ARCHITECTURE =====
+We designed Nyay AI as an event-driven web application where the backend streams responses token-by-token to the frontend. The user sees a dashboard with an animated avatar on the left and a chat interface on the right, connected through Server-Sent Events (SSE) to a Flask server running the entire NLP pipeline.
+
+===== CHUNK 10: NLP PIPELINE & HYBRID RETRIEVAL =====
+When a document is uploaded, we first split it into overlapping chunks while respecting sentence boundaries --- this turned out to be important because legal clauses often span multiple sentences, and breaking them mid-clause led to poor retrieval. The retrieval engine then scores each chunk using three separate signals, combined through Reciprocal Rank Fusion (RRF):
+
+===== CHUNK 11: HYDE PARAGRAPH =====
+One issue we kept running into was that users tend to ask very short or informal questions, while the document text is long and formal. To bridge this gap, we use the HyDE technique: before searching, we ask the LLM to generate a hypothetical answer, and then use that answer's embedding as the search vector. In practice, this made a noticeable difference for broad questions like "what is this document about?"
+
+===== CHUNK 12: CRAG AND SELF-CORRECTION =====
+One problem we noticed early in development was that the system would sometimes retrieve chunks that were technically from the right document but had nothing to do with the actual question. The LLM would then confidently generate an answer based on irrelevant context, which is arguably worse than saying "I don't know." To fix this, we added a CRAG (Corrective RAG) layer that acts as a quality gate. After retrieval, a lightweight LLM prompt scores each chunk for relevance. If the average confidence drops below 0.3, the system tags the retrieval as "incorrect" and automatically runs a DuckDuckGo web search to supplement the context. Scores between 0.3 and 0.7 trigger a "combined" mode where both document chunks and web results are merged. This self-correction mechanism was one of the most impactful additions to the pipeline.
+
+===== CHUNK 13: MULTI-AGENT STUDIO =====
+We wanted Nyay AI to go beyond just answering questions. During early user testing, we realized people often needed more structured analysis --- not just "what does clause 5 say?" but "is this contract risky for me?" or "how would a lawyer argue my case?" This led us to build several specialized tools:
+
+===== CHUNK 14: ENTITY INTELLIGENCE =====
+Automatically extracts legal entities from the document and maps their relationships into a NetworkX graph, which users can explore through an interactive D3.js visualization.
+
+===== CHUNK 15: RISK HEATMAP =====
+Scans every clause for penalty triggers, termination conditions, and liability caps, then generates an overall risk score with the dangerous sentences highlighted.
+
+===== CHUNK 16: AI COURTROOM =====
+This was one of the more interesting features to build. It generates a simulated legal debate with three perspectives --- an Advocate arguing for the user, Opposing Counsel challenging the position, and a Judge delivering a neutral assessment.
+
+===== CHUNK 17: ADVERSARIAL DRAFTER =====
+Takes a specific clause and redlines it with suggested modifications that would shift the terms in favor of the user's negotiating position.
+
+===== CHUNK 18: LEGAL TWIN =====
+Analyzes the document to create an interactive persona representing a specific entity (like a landlord or a company) to simulate a real-world consultation.
+
+===== CHUNK 19: JUDGMENT MOVIE =====
+Transforms a complex Supreme Court judgment or contract into a narrative, easy-to-digest timeline of events.
+
+===== CHUNK 20: IMPLEMENTATION DETAILS =====
+The backend is written in Python 3.10 using Flask, and the frontend uses plain HTML, CSS, and JavaScript --- we intentionally avoided heavy frameworks to keep the deployment simple. For text generation, we use Meta's LLaMA 3.3 70B model through the Groq Cloud API, which gives us very fast token streaming (the response starts appearing within a second or two). The embedding model (all-MiniLM-L6-v2) runs entirely on the local machine, so there are no external API calls during the retrieval phase.
+
+===== CHUNK 21: ABLATION STUDY =====
+To understand how much each component of the pipeline actually contributes, we ran an ablation study using 50 manually crafted legal queries against a large "Mega Merger Agreement" document (over 32,000 chunks). For each query, we checked whether the correct clause appeared in the top-5 retrieved chunks.
+
+===== CHUNK 22: ABLATION RESULTS =====
+The numbers in the table tell a clear story. Dense embeddings alone got us to about 68% --- not terrible, but it kept missing exact statutory references. Adding BM25 pushed it to 86%, and the entity-matching signal brought it close to 90%. The final jump to 94.2% came from HyDE, which was especially helpful for vague, conversational queries where the user's phrasing had almost no lexical overlap with the formal contract language.
+
+===== CHUNK 23: VISUAL WALKTHROUGH =====
+We put a lot of thought into making the interface feel professional and engaging. The overall design uses a dark courtroom-inspired theme that feels appropriate for a legal tool.
+
+===== CHUNK 24: DASHBOARD DESCRIPTION =====
+Users are greeted by an animated SVG avatar that provides visual feedback --- its mouth moves in sync with the spoken output, powered by the browser's Web Speech API. After uploading a document, the system immediately displays processing statistics (in this case, 32,079 chunks and 1,029 extracted entities), giving users confidence that their document has been fully analyzed.
+
+===== CHUNK 25: ANALYSIS LAB DESCRIPTION =====
+The Analysis Lab was designed as a single-screen diagnostic view. It brings together the entity graph, answer quality scores, and the risk matrix so that users do not have to switch between multiple pages to get a complete picture of their document.
+
+===== CHUNK 26: KNOWLEDGE GRAPH DESCRIPTION =====
+The fullscreen knowledge graph overlay shows extracted entities such as the Indian Contract Act, Companies Act, and specific Sections mapped into an interactive network, enabling deep structural analysis of legal relationships.
+
+===== CHUNK 27: COURTROOM DESCRIPTION =====
+The AI Courtroom simulates a multi-perspective legal debate. The User Advocate argues in favor, the Opposing Counsel challenges applicability and identifies exceptions, and the Judge AI delivers a neutral provisional conclusion grounded in source evidence.
+
+===== CHUNK 28: ADVERSARIAL DESCRIPTION =====
+The Adversarial Drafter in action, instantly generating alternative clause structures designed to maximize user leverage.
+
+===== CHUNK 29: LEGAL TWIN DESCRIPTION =====
+The Legal Twin feature constructs a contextual avatar, allowing the user to interrogate the document as if speaking directly to the opposing party or a primary stakeholder.
+
+===== CHUNK 30: JUDGMENT MOVIE DESCRIPTION =====
+To make lengthy judgments more accessible, the Judgment Movie tool breaks down complex chronologies and legal arguments into a structured, easily digestible timeline.
+
+===== CHUNK 31: OBSERVATORY DESCRIPTION =====
+The AI Observatory was built to make the system's internals transparent. We felt it was important for users --- and especially for academic evaluation --- to see exactly what happens at each stage of the pipeline. The flow diagram traces a query from language detection all the way through HyDE expansion, the three-signal hybrid retrieval, CRAG confidence scoring, and finally the token-by-token SSE streaming to the browser.
+
+===== CHUNK 32: CONCLUSION PARAGRAPH 1 =====
+Building Nyay AI taught us that applying NLP to real legal documents requires more than just plugging in a large language model. The combination of dense embeddings, custom legal BM25, and entity-aware retrieval turned out to be essential --- no single signal was sufficient on its own. HyDE and CRAG addressed two problems that we did not fully anticipate at the start: the mismatch between how users phrase questions and how legal text is written, and the need for the system to know when its own retrieval has failed.
+
+===== CHUNK 33: CONCLUSION PARAGRAPH 2 =====
+The platform currently supports over 22 Indian languages and includes several analytical tools that go beyond simple Q&A. We are particularly pleased with how the AI Courtroom and the Knowledge Graph turned out --- they provide perspectives on a document that would be difficult to get even from a quick consultation with a lawyer.
+
+===== CHUNK 34: CONCLUSION PARAGRAPH 3 =====
+There is still room for improvement. We would like to explore running smaller language models directly on-device for offline use, and our NER module currently does not recognize state-level statutes (like the Maharashtra Rent Control Act), which limits its usefulness for region-specific queries. These are areas we plan to address in future iterations.
+
+===== CHUNK 35: ACKNOWLEDGMENT =====
+We gratefully acknowledge the Dept. of Computer Science and Technology at MIT-WPU for providing the foundational academic support and essential laboratory resources necessary to successfully complete this research.

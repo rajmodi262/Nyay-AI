@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+venv/
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Design tool
+.superdesign/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Cache
+diskcache_*/
+*.log
+
+# Large sample docs (available in samples/ but gitignored to keep repo small)
+samples/*.txt
+samples/*.pdf
+!samples/sample_contract.txt
