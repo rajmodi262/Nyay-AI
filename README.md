@@ -155,5 +155,4 @@ python server.py
 
 <div align="center">
   <i>"Making Indian law accessible through natural language processing."</i><br>
-  <b>Built for academic research at MIT-WPU, Pune (2026).</b>
 </div>
