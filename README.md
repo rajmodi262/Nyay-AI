@@ -32,6 +32,16 @@ set GROQ_API_KEY=your key
 python server.py
 ```
 
+## How it works inside
+
+```mermaid
+flowchart LR
+  F["Your document"] --> C["Pieces of text"]
+  C --> S["Search by meaning"] & K["Search by words"] & G["Graph of people and laws"]
+  Q["Your question"] --> S & K
+  S & K --> M["Merge the lists"] --> L["Llama 3.3 on Groq"] --> A["Answer with source"]
+```
+
 ## Limits
 
 - The project report gives a 94.2% retrieval score. The test questions are not in this repository, so nobody else can check it yet.
