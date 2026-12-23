@@ -11,8 +11,8 @@ A tenant gets a long rent agreement and one clause looks wrong. Nyay AI lets the
 - Answers questions from the uploaded document and shows the source passage.
 - Points out clauses that may carry risk.
 - Draws the people, laws and sections in the document as a graph.
-- Plays both sides of a short courtroom debate.
-- Detects and translates 22 Indian languages.
+- Sets out both sides of a question in a short courtroom view. The speeches are fixed text; only the evidence comes from your document.
+- Recognises questions in 10 Indian scripts and translates them.
 
 ## How it finds an answer
 
@@ -44,8 +44,10 @@ flowchart LR
 
 ## Limits
 
-- The project report gives a 94.2% retrieval score. The test questions are not in this repository, so nobody else can check it yet.
+- The project report gives a 94.2% retrieval score. The test questions are not in this repository, and the number does not fit a test of 50 yes/no questions. Treat it as not proven.
 - The only automatic test checks that testing works. Real tests are missing.
-- Text goes to Groq. Do not upload private documents.
+- It cannot yet say "this is not in the document". Read the source passage.
+- A section number at the start of a line can get lost when the document is cut into pieces.
+- Text goes to Groq, and questions also go to a web search and a translator. Do not upload private documents.
 
 Made by a team of four at MIT-WPU.
